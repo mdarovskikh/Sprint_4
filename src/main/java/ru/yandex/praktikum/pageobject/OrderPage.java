@@ -1,131 +1,100 @@
-package ru.yandex.praktikum.pageObject;
+package ru.yandex.praktikum.pageobject;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
-import java.util.List;
+import java.time.Duration;
 
-public class OrderPage extends BasePage {
+public class OrderPage {
+    private WebDriver driver;
+    private WebDriverWait wait;
 
-    // ЛОКАТОРЫ 1
+    // Локаторы для первого шага заказа
+    // Поля ввода
+    private By nameField = By.xpath("//input[@placeholder='* Имя']");
+    private By surnameField = By.xpath("//input[@placeholder='* Фамилия']");
+    private By addressField = By.xpath("//input[@placeholder='* Адрес: куда привезти заказ']");
+    private By metroStationField = By.xpath("//input[@placeholder='* Станция метро']");
+    private By phoneField = By.xpath("//input[@placeholder='* Телефон: на него позвонит курьер']");
+    private By nextButton = By.xpath("//button[text()='Далее']");
 
-    private final By nameField = By.xpath("//input[@placeholder='* Имя']");
-    private final By surnameField = By.xpath("//input[@placeholder='* Фамилия']");
-    private final By addressField = By.xpath("//input[@placeholder='* Адрес: куда привезти заказ']");
-    private final By metroStationField = By.xpath("//input[@placeholder='* Станция метро']");
-    private final By metroStationsList = By.xpath("//div[contains(@class, 'select-search__select')]//button");
-    private final By phoneField = By.xpath("//input[@placeholder='* Телефон: на него позвонит курьер']");
-    private final By nextButton = By.xpath("//button[text()='Далее']");
+    // ===== Локаторы для второго шага заказа =====
+    private By deliveryDateField = By.xpath("//input[@placeholder='* Когда привезти самокат']");
+    private By rentalPeriodField = By.className("Dropdown-placeholder");
+    private By colorBlackCheckbox = By.id("black");
+    private By colorGreyCheckbox = By.id("grey");
+    private By commentField = By.xpath("//input[@placeholder='Комментарий для курьера']");
+    private By orderButton = By.xpath("//div[contains(@class, 'Order_Buttons')]/button[text()='Заказать']");
 
-    // ЛОКАТОРЫ 2
+    // Локаторы для модального окна
+    private By confirmButton = By.xpath("//button[text()='Да']");
+    private By successMessage = By.xpath("//div[contains(@class, 'Order_Modal')]//div[text()='Заказ оформлен']");
 
-    private final By deliveryDateField = By.xpath("//input[@placeholder='* Когда привезти самокат']");
-    private final By calendarDays = By.xpath("//div[contains(@class, 'react-datepicker__day') and not(contains(@class, 'outside-month'))]");
-    private final By rentalPeriodDropdown = By.className("Dropdown-control");
-    private final By rentalPeriodOptions = By.xpath("//div[contains(@class, 'Dropdown-option')]");
-    private final By colorBlackCheckbox = By.id("black");
-    private final By colorGreyCheckbox = By.id("grey");
-    private final By commentField = By.xpath("//input[@placeholder='Комментарий для курьера']");
-    private final By finalOrderButton = By.xpath("//button[contains(text(), 'Заказать')]");
-
-    // ОКНО ПОДТВЕРЖДЕНИЯ
-
-    private final By confirmOrderButton = By.xpath("//div[contains(@class, 'Order_Modal__YZ-d3')]//button[text()='Да']");
-    private final By orderSuccessMessage = By.xpath("//div[contains(@class, 'Order_Modal__YZ-d3') and contains(text(), 'Заказ оформлен')]");
-
-    //
-
+    // Конструктор
     public OrderPage(WebDriver driver) {
-        super(driver);
+        this.driver = driver;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
-
-    public void fillCustomerInfo(String name, String surname, String address, String metroStation, String phone) {
-        WebElement nameInput = driver.findElement(nameField);
-        waitForVisibility(nameInput);
-        nameInput.sendKeys(name);
-
+    // Методы для первого шага
+    public void fillPersonalInfo(String name, String surname, String address,
+                                 String metroStation, String phoneNumber) {
+        driver.findElement(nameField).sendKeys(name);
         driver.findElement(surnameField).sendKeys(surname);
         driver.findElement(addressField).sendKeys(address);
 
-        // Кликаем по полю метро, чтобы открылся список
-        WebElement metroInput = driver.findElement(metroStationField);
-        metroInput.click();
+        // Клик по полю метро и выбор станции
+        driver.findElement(metroStationField).click();
+        By metroOption = By.xpath("//div[contains(@class, 'Order_Text') and text()='" + metroStation + "']");
+        wait.until(ExpectedConditions.elementToBeClickable(metroOption)).click();
 
-        // Ждём появления списка и выбираем станцию
-        List<WebElement> stations = driver.findElements(metroStationsList);
-        for (WebElement station : stations) {
-            if (station.getText().equals(metroStation)) {
-                station.click();
-                break;
-            }
-        }
-
-        driver.findElement(phoneField).sendKeys(phone);
+        driver.findElement(phoneField).sendKeys(phoneNumber);
     }
 
     public void clickNextButton() {
-        WebElement button = driver.findElement(nextButton);
-        waitForClickable(button);
-        button.click();
+        driver.findElement(nextButton).click();
     }
 
+    // Методы для второго шага
+    public void fillOrderDetails(String deliveryDate, String rentalPeriod,
+                                 String color, String comment) {
+        // Дата доставки
+        driver.findElement(deliveryDateField).sendKeys(deliveryDate);
+        // Нажать Enter для подтверждения даты
+        driver.findElement(deliveryDateField).submit();
 
-    public void fillRentalInfo(String deliveryDate, int rentalDays, String color, String comment) {
-        // Выбор даты
-        WebElement dateInput = driver.findElement(deliveryDateField);
-        waitForVisibility(dateInput);
-        dateInput.click();
+        // Срок аренды (выпадающий список)
+        driver.findElement(rentalPeriodField).click();
+        By periodOption = By.xpath("//div[contains(@class, 'Dropdown-option') and text()='" + rentalPeriod + "']");
+        wait.until(ExpectedConditions.elementToBeClickable(periodOption)).click();
 
-        List<WebElement> days = driver.findElements(calendarDays);
-        for (WebElement day : days) {
-            if (day.getText().equals(deliveryDate)) {
-                day.click();
-                break;
-            }
-        }
-
-        // Выбор срока аренды
-        WebElement dropdown = driver.findElement(rentalPeriodDropdown);
-        dropdown.click();
-
-        List<WebElement> options = driver.findElements(rentalPeriodOptions);
-        // rentalDays - 1, потому что индексация с 0 (0 = сутки, 1 = двое суток и т.д.)
-        options.get(rentalDays - 1).click();
-
-        // Выбор цвета
-        if (color.equals("black")) {
+        // Выбор цвета (черный/серый)
+        if (color.equalsIgnoreCase("черный")) {
             driver.findElement(colorBlackCheckbox).click();
-        } else if (color.equals("grey")) {
+        } else if (color.equalsIgnoreCase("серый")) {
             driver.findElement(colorGreyCheckbox).click();
         }
 
-        // Комментарий
+        // Комментарий для курьера
         driver.findElement(commentField).sendKeys(comment);
     }
 
-    public void clickFinalOrderButton() {
-        WebElement button = driver.findElement(finalOrderButton);
-        waitForClickable(button);
-        button.click();
+    public void clickOrderButton() {
+        driver.findElement(orderButton).click();
     }
 
-    public void clickConfirmOrderButton() {
-        WebElement button = driver.findElement(confirmOrderButton);
-        waitForClickable(button);
-        button.click();
+    public void confirmOrder() {
+        wait.until(ExpectedConditions.elementToBeClickable(confirmButton)).click();
     }
 
-    // Проверка, что заказ оформлен успешно
-    public boolean isOrderSuccessDisplayed() {
-        WebElement successMessage = driver.findElement(orderSuccessMessage);
-        waitForVisibility(successMessage);
-        return successMessage.isDisplayed();
-    }
-
-    public String getOrderSuccessText() {
-        WebElement successMessage = driver.findElement(orderSuccessMessage);
-        waitForVisibility(successMessage);
-        return successMessage.getText();
+    public boolean isOrderCreated() {
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(successMessage));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
